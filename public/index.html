@@ -102,10 +102,14 @@
     let realCountryCode = 'xx';
     let typingTimer, waitingMsg, soundOn = true;
 
-    const flags = {
-      NG: '🇳🇬', GH: '🇬🇭', KE: '🇰🇪', ZA: '🇿🇦',
-      US: '🇺🇸', GB: '🇬🇧', CA: '🇨🇦', IN: '🇮🇳', xx: '🌍'
-    };
+    // Automatically generates the correct flag for ANY country in the world
+    function getFlag(countryCode) {
+      if (!countryCode || countryCode.length !== 2) return '🌍';
+      const code = countryCode.toUpperCase();
+      return String.fromCodePoint(
+        ...[...code].map(c => 127397 + c.charCodeAt())
+      );
+    }
 
     async function detectRealLocation() {
       const apis = [
@@ -223,7 +227,7 @@
     socket.on('matched', d => {
       if (waitingMsg) waitingMsg.remove();
       lock(false);
-      const flag = flags[d.realCountryCode] || '🌍';
+      const flag = getFlag(d.realCountryCode);
       const country = d.realCountry || 'Unknown';
       document.getElementById('partnerInfo').textContent = `Stranger from ${country} ${flag}`;
       document.getElementById('status').textContent = 'Matched';
