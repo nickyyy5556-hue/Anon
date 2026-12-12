@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2Anon</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; transition: background 0.5s; background: linear-gradient(135deg, #0d1f12 0%, #1a3a2a 50%, #0f2a1c 100%); background-attachment: fixed; }
+    body.light { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 50%, #f1f8e9 100%); }
+    .card { border-radius: 16px; padding: 24px; max-width: 420px; width: 92%; transition: background 0.3s, color 0.3s; backdrop-filter: blur(8px); }
+    body.dark .card { background: rgba(232, 245, 233, 0.95); color: #1b3a1b; }
+    body.light .card { background: rgba(255, 255, 255, 0.92); color: #1a1a1a; }
+    .logo { width: 56px; height: 56px; background: #2e7d32; border-radius: 14px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: white; }
+    h1 { text-align: center; margin: 0 0 8px; }
+    .subtitle { text-align: center; font-size: 14px; margin-bottom: 12px; }
+    button, select, input { width: 100%; padding: 12px; border-radius: 999px; border: none; font-size: 15px; margin: 6px 0; }
+    .primary { background: #2e7d32; color: white; font-weight: 600; }
+    #chatScreen { display: none; }
+    #messages { height: 280px; overflow-y: auto; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    body.dark #messages { background: rgba(241, 248, 233, 0.9); }
+    body.light #messages { background: rgba(245, 245, 245, 0.9); }
+    .msg { max-width: 75%; margin: 5px 0; padding: 8px 12px; border-radius: 16px; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .me { background: #2e7d32; color: white; margin-left: auto; }
+    .them { background: #c8e6c9; }
+    body.light .them { background: #e0e0e0; }
+    .system { text-align: center; font-size: 12px; }
+    .partner-info { text-align: center; font-size: 13px; margin-bottom: 4px; }
+    .typing { font-size: 12px; color: #2e7d32; height: 16px; }
+    #inputRow { display: flex; gap: 6px; flex-wrap: wrap; }
+    #msgInput { flex: 1; min-width: 140px; }
+    .small-btn { width: auto; padding: 8px 12px; background: #a5d6a7; font-size: 13px; }
+    .theme-toggle { text-align: center; margin-bottom: 12px; }
+    .theme-toggle button { width: auto; padding: 6px 12px; margin: 0 4px; background: #a5d6a7; }
+    .rules { font-size: 11px; text-align: center; color: #666; margin-top: 8px; }
+    #status { font-size: 12px; text-align: center; margin-bottom: 4px; }
+    a { color: #2e7d32; text-decoration: none; }
+  </style>
+</head>
+<body class="dark">
+  <div class="card" id="gate">
+    <div class="logo">💬</div>
+    <h1>2Anon</h1>
+    <p class="subtitle">Anonymous text chat · 18+ only</p>
+    <p class="subtitle" style="margin-top:-8px;font-size:12px">
+      Created by <a href="https://x.com/utrial96" target="_blank">@utrial96</a>
+    </p>
+    <div class="theme-toggle">
+      <button onclick="setTheme('light')">Light</button>
+      <button onclick="setTheme('dark')">Dark</button>
+    </div>
+    <p style="text-align:center;font-weight:600">Bot check</p>
+    <p style="text-align:center;font-size:14px">What is 3 + 4?</p>
+    <input id="botCheck" type="number" placeholder="Enter the answer">
+    <button class="primary" onclick="checkBot()">Verify & Continue</button>
+  </div>
+
+  <div class="card" id="setup" style="display:none">
+    <select id="gender">
+      <option value="">Select gender</option>
+      <option value="male">Male</option>
+      <option value="female">Female</option>
+      <option value="nonbinary">Non-binary</option>
+    </select>
+    <select id="region">
+      <option value="auto">Your region (same country)</option>
+      <option value="random">Random (anywhere)</option>
+    </select>
+    <button class="primary" onclick="start()">Find stranger</button>
+  </div>
+
+  <div class="card" id="chatScreen">
+    <div id="status">Connecting...</div>
+    <div class="partner-info" id="activeUsers">Active users: 0</div>
+    <div class="partner-info" id="partnerInfo">Looking for a match...</div>
+    <div class="typing" id="typing"></div>
+    <div id="messages"></div>
+    <div id="inputRow">
+      <button class="small-btn" id="skipBtn" onclick="skip()" style="display:none">Skip</button>
+      <button class="small-btn" id="nextBtn" onclick="next()" style="display:none">Next</button>
+      <button class="small-btn" onclick="report()">Report</button>
+      <button class="small-btn" onclick="share()">Share</button>
+      <button class="small-btn" id="soundBtn" onclick="toggleSound()">Sound: On</button>
+      <input id="msgInput" placeholder="Type a message..." disabled oninput="onType()" onkeypress="if(event.key==='Enter')send()">
+      <button class="primary" id="sendBtn" onclick="send()" style="width:auto" disabled>Send</button>
+    </div>
+    <div class="rules">
+      Be kind. No spam. 18+ only.<br>
+      Created by <a href="https://x.com/utrial96" target="_blank">@utrial96</a>
+    </div>
+  </div>
+
+  <audio id="bing" preload="auto">
+    <source src="https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3" type="audio/mpeg">
+  </audio>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let realCountry = 'Unknown';
+    let realCountryCode = 'xx';
+    let typingTimer, waitingMsg, soundOn = true;
+
+    const flags = {
+      NG: '🇳🇬', GH: '🇬🇭', KE: '🇰🇪', ZA: '🇿🇦',
+      US: '🇺🇸', GB: '🇬🇧', CA: '🇨🇦', IN: '🇮🇳', xx: '🌍'
+    };
+
+    async function detectRealLocation() {
+      const apis = [
+        'https://ipapi.co/json/',
+        'https://ipwho.is/',
+        'https://ipinfo.io/json'
+      ];
+      for (const url of apis) {
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+          const code = (data.country_code || data.country || '').toUpperCase();
+          const name = data.country_name || data.country || 'Unknown';
+          if (code && code.length === 2) {
+            realCountry = name;
+            realCountryCode = code;
+            return;
+          }
+        } catch (e) {}
+      }
+    }
+    detectRealLocation();
+
+    function setTheme(theme) {
+      document.body.className = theme;
+      localStorage.setItem('theme', theme);
+    }
+    setTheme(localStorage.getItem('theme') || 'dark');
+
+    function lock(locked) {
+      document.getElementById('msgInput').disabled = locked;
+      document.getElementById('sendBtn').disabled = locked;
+      document.getElementById('skipBtn').style.display = locked ? 'none' : 'inline-block';
+      document.getElementById('nextBtn').style.display = locked ? 'inline-block' : 'none';
+    }
+
+    function checkBot() {
+      if (document.getElementById('botCheck').value == 7) {
+        document.getElementById('gate').style.display = 'none';
+        document.getElementById('setup').style.display = 'block';
+      } else alert('Wrong answer');
+    }
+
+    function start() {
+      const gender = document.getElementById('gender').value;
+      const preference = document.getElementById('region').value;
+      if (!gender) return alert('Select gender');
+
+      socket.emit('join', { gender, preference, realCountry, realCountryCode });
+
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('chatScreen').style.display = 'block';
+      lock(true);
+      document.getElementById('status').textContent = 'Searching...';
+      waitingMsg = addSys('Waiting for a match...');
+    }
+
+    function onType() {
+      socket.emit('typing');
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => socket.emit('stopTyping'), 1000);
+    }
+
+    function send() {
+      const input = document.getElementById('msgInput');
+      const t = input.value.trim();
+      if (!t) return;
+      socket.emit('message', t);
+      addMsg(t, 'me');
+      input.value = '';
+      socket.emit('stopTyping');
+    }
+
+    function skip() {
+      socket.emit('skip');
+      document.getElementById('messages').innerHTML = '';
+      lock(true);
+      document.getElementById('partnerInfo').textContent = 'Looking for a new match...';
+      document.getElementById('status').textContent = 'Searching...';
+      waitingMsg = addSys('Waiting for a match...');
+    }
+
+    function next() { skip(); }
+    function report() { alert('Reported. Thank you for helping keep the community safe.'); }
+    function share() {
+      const url = window.location.href;
+      if (navigator.share) navigator.share({ title: '2Anon', text: 'Talk to a random stranger', url });
+      else { navigator.clipboard.writeText(url); alert('Link copied!'); }
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+    }
+
+    function addMsg(t, c) {
+      const d = document.createElement('div');
+      d.className = 'msg ' + c;
+      d.textContent = t;
+      document.getElementById('messages').appendChild(d);
+      document.getElementById('messages').scrollTop = 9999;
+    }
+
+    function addSys(t) {
+      const d = document.createElement('div');
+      d.className = 'system';
+      d.textContent = t;
+      document.getElementById('messages').appendChild(d);
+      return d;
+    }
+
+    socket.on('connect', () => document.getElementById('status').textContent = 'Connected');
+    socket.on('disconnect', () => document.getElementById('status').textContent = 'Reconnecting...');
+    socket.on('activeUsers', n => document.getElementById('activeUsers').textContent = `Active users: ${n}`);
+
+    socket.on('matched', d => {
+      if (waitingMsg) waitingMsg.remove();
+      lock(false);
+      const flag = flags[d.realCountryCode] || '🌍';
+      const country = d.realCountry || 'Unknown';
+      document.getElementById('partnerInfo').textContent = `Stranger from ${country} ${flag}`;
+      document.getElementById('status').textContent = 'Matched';
+      addSys('Connected!');
+      if (soundOn) document.getElementById('bing').play().catch(() => {});
+    });
+
+    socket.on('message', m => addMsg(m, 'them'));
+    socket.on('typing', () => document.getElementById('typing').textContent = 'Stranger is typing...');
+    socket.on('stopTyping', () => document.getElementById('typing').textContent = '');
+    socket.on('partnerLeft', () => {
+      addSys('Stranger left the chat.');
+      lock(true);
+      document.getElementById('status').textContent = 'Disconnected';
+    });
+    socket.on('waiting', () => {
+      lock(true);
+      if (!waitingMsg) waitingMsg = addSys('Waiting for a match...');
+      document.getElementById('status').textContent = 'Searching...';
+    });
+  </script>
+</body>
+</html>
