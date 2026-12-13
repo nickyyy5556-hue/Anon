@@ -226,10 +226,16 @@
     socket.on('matched', d => {
       if (waitingMsg) waitingMsg.remove();
       lock(false);
+
       const flag = getFlag(d.realCountryCode);
       const country = d.realCountry || 'Unknown';
-      const gender = d.gender ? ` (${d.gender})` : '';
-      document.getElementById('partnerInfo').textContent = `Stranger from ${country} \( {flag} \){gender}`;
+
+      let genderShort = '';
+      if (d.gender === 'male') genderShort = ' (M)';
+      else if (d.gender === 'female') genderShort = ' (F)';
+      else if (d.gender === 'nonbinary') genderShort = ' (N)';
+
+      document.getElementById('partnerInfo').textContent = `Stranger from ${country} \( {flag} \){genderShort}`;
       document.getElementById('status').textContent = 'Matched';
       addSys('Connected!');
       if (soundOn) document.getElementById('bing').play().catch(() => {});
