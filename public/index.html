@@ -221,7 +221,7 @@
 
     socket.on('connect', () => document.getElementById('status').textContent = 'Connected');
     socket.on('disconnect', () => document.getElementById('status').textContent = 'Reconnecting...');
-    socket.on('activeUsers', n => document.getElementById('activeUsers').textContent = `Active users: ${n}`);
+    socket.on('activeUsers', n => document.getElementById('activeUsers').textContent = 'Active users: ' + n);
 
     socket.on('matched', d => {
       if (waitingMsg) waitingMsg.remove();
@@ -235,7 +235,7 @@
       else if (d.gender === 'female') genderShort = ' (F)';
       else if (d.gender === 'nonbinary') genderShort = ' (N)';
 
-      document.getElementById('partnerInfo').textContent = `Stranger from ${country} \( {flag} \){genderShort}`;
+      document.getElementById('partnerInfo').textContent = 'Stranger from ' + country + ' ' + flag + genderShort;
       document.getElementById('status').textContent = 'Matched';
       addSys('Connected!');
       if (soundOn) document.getElementById('bing').play().catch(() => {});
