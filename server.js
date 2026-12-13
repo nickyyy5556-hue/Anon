@@ -31,7 +31,7 @@ io.on('connection', (socket) => {
 
     let match;
     if (user.preference === 'random') {
-      match = waiting[0]; // Match with anyone
+      match = waiting[0];
     } else {
       match = waiting.find(u => u.realCountryCode === user.realCountryCode) || waiting[0];
     }
