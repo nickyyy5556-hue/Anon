@@ -31,11 +31,9 @@ io.on('connection', (socket) => {
 
     let match;
     if (user.preference === 'random') {
-      match = waiting.find(u => u.gender !== user.gender);
+      match = waiting[0]; // Match with anyone
     } else {
-      match = waiting.find(u => 
-        u.gender !== user.gender && u.realCountryCode === user.realCountryCode
-      ) || waiting.find(u => u.gender !== user.gender);
+      match = waiting.find(u => u.realCountryCode === user.realCountryCode) || waiting[0];
     }
 
     if (match) {
@@ -45,11 +43,13 @@ io.on('connection', (socket) => {
 
       socket.emit('matched', {
         realCountry: match.realCountry,
-        realCountryCode: match.realCountryCode
+        realCountryCode: match.realCountryCode,
+        gender: match.gender
       });
       match.socket.emit('matched', {
         realCountry: user.realCountry,
-        realCountryCode: user.realCountryCode
+        realCountryCode: user.realCountryCode,
+        gender: user.gender
       });
     } else {
       waiting.push(user);
