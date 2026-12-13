@@ -13,6 +13,29 @@ const io = new Server(server, { cors: { origin: '*' } });
 let waiting = [];
 let activeUsers = 0;
 
+function tryMatch(socket) {
+  const user = waiting.find(u => u.id === socket.id);
+  if (!user) return;
+
+  const match = waiting.find(u => u.id !== socket.id);
+  if (match) {
+    waiting = waiting.filter(u => u.id !== socket.id && u.id !== match.id);
+    socket.partner = match.socket;
+    match.socket.partner = socket;
+
+    socket.emit('matched', {
+      realCountry: match.realCountry,
+      realCountryCode: match.realCountryCode,
+      gender: match.gender
+    });
+    match.socket.emit('matched', {
+      realCountry: user.realCountry,
+      realCountryCode: user.realCountryCode,
+      gender: user.gender
+    });
+  }
+}
+
 io.on('connection', (socket) => {
   activeUsers++;
   io.emit('activeUsers', activeUsers);
@@ -20,41 +43,16 @@ io.on('connection', (socket) => {
   socket.on('join', (data) => {
     waiting = waiting.filter(u => u.id !== socket.id);
 
-    const user = {
+    waiting.push({
       id: socket.id,
       gender: data.gender,
-      preference: data.preference || 'random',
       realCountry: data.realCountry || 'Unknown',
       realCountryCode: data.realCountryCode || 'xx',
       socket
-    };
+    });
 
-    let match;
-    if (user.preference === 'random') {
-      match = waiting[0];
-    } else {
-      match = waiting.find(u => u.realCountryCode === user.realCountryCode) || waiting[0];
-    }
-
-    if (match) {
-      waiting = waiting.filter(u => u.id !== match.id);
-      socket.partner = match.socket;
-      match.socket.partner = socket;
-
-      socket.emit('matched', {
-        realCountry: match.realCountry,
-        realCountryCode: match.realCountryCode,
-        gender: match.gender
-      });
-      match.socket.emit('matched', {
-        realCountry: user.realCountry,
-        realCountryCode: user.realCountryCode,
-        gender: user.gender
-      });
-    } else {
-      waiting.push(user);
-      socket.emit('waiting');
-    }
+    socket.emit('waiting');
+    tryMatch(socket);
   });
 
   socket.on('message', (msg) => {
@@ -75,6 +73,18 @@ io.on('connection', (socket) => {
       socket.partner.partner = null;
       socket.partner = null;
     }
+    // Put self back in waiting and try to match again
+    if (!waiting.find(u => u.id === socket.id)) {
+      waiting.push({
+        id: socket.id,
+        gender: socket.gender || 'unknown',
+        realCountry: socket.realCountry || 'Unknown',
+        realCountryCode: socket.realCountryCode || 'xx',
+        socket
+      });
+    }
+    socket.emit('waiting');
+    tryMatch(socket);
   });
 
   socket.on('disconnect', () => {
