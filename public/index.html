@@ -102,7 +102,6 @@
     let realCountryCode = 'xx';
     let typingTimer, waitingMsg, soundOn = true;
 
-    // Automatically generates the correct flag for ANY country in the world
     function getFlag(countryCode) {
       if (!countryCode || countryCode.length !== 2) return '🌍';
       const code = countryCode.toUpperCase();
@@ -229,7 +228,8 @@
       lock(false);
       const flag = getFlag(d.realCountryCode);
       const country = d.realCountry || 'Unknown';
-      document.getElementById('partnerInfo').textContent = `Stranger from ${country} ${flag}`;
+      const gender = d.gender ? ` (${d.gender})` : '';
+      document.getElementById('partnerInfo').textContent = `Stranger from ${country} \( {flag} \){gender}`;
       document.getElementById('status').textContent = 'Matched';
       addSys('Connected!');
       if (soundOn) document.getElementById('bing').play().catch(() => {});
